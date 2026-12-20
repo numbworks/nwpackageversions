@@ -11,7 +11,8 @@ from unittest.mock import MagicMock, Mock, patch
 import sys, os
 sys.path.append(os.path.dirname(__file__).replace('tests', 'src'))
 from nwpackageversions import RequirementChecker, RuntimeChecker
-from nwpackageversionscli import CLISTRING, APFactory, AsciiBannerManager, _MessageCollection, CLIManager, CLIValidator, TerminalWindowManager
+from nwpackageversionscli import CLISTRING, APFactory, AsciiBannerManager, CLIManager, CLIValidator, TerminalWindowManager
+from nwpackageversionscli import _MessageCollectionAsciiBannerManager, _MessageCollectionCLIValidator
 
 # SUPPORT METHODS
 # TEST CLASSES
@@ -24,7 +25,7 @@ class AsciiBannerManagerTestCase(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             AsciiBannerManager()._AsciiBannerManager__validate(version = None) # type: ignore
 
-        self.assertEqual(_MessageCollection.provided_version_empty_whitespace(), str(context.exception))
+        self.assertEqual(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace(), str(context.exception))
     def test_validate_shouldraisevalueerror_whenversioniswhitespace(self) -> None:
 
         # Arrange
@@ -34,7 +35,7 @@ class AsciiBannerManagerTestCase(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             AsciiBannerManager()._AsciiBannerManager__validate(version = version) # type: ignore
 
-        self.assertEqual(_MessageCollection.provided_version_empty_whitespace(), str(context.exception))
+        self.assertEqual(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace(), str(context.exception))
     def test_createfiglet_shouldreturnexpectedmaxlength_wheninvoked(self) -> None:
 
         # Arrange
@@ -322,7 +323,7 @@ class CLIValidatorTestCase(unittest.TestCase):
 
         # Arrange
         validator : CLIValidator = CLIValidator()
-        expected : str = _MessageCollection.provided_required_not_valid(required)
+        expected : str = _MessageCollectionCLIValidator.provided_required_not_valid(required)
 
         # Act / Assert
         with self.assertRaises(ArgumentTypeError) as context:

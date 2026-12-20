@@ -12,10 +12,11 @@ from unittest.mock import Mock, patch, mock_open, MagicMock
 
 # LOCAL MODULES
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
-from nwpackageversions import _MessageCollection, Badge, BasicFormatter, Formatter, LSession, LambdaCollection
-from nwpackageversions import LocalPackageLoader, Package, RuntimeChecker, PyPiBadgeFetcher, Validator
-from nwpackageversions import PyPiReleaseFetcher, RequirementChecker, RequirementDetail, RequirementSummary
-from nwpackageversions import XMLItem, Release, FSession, JsonFormatter
+from nwpackageversions import Badge, BasicFormatter, Formatter, LSession, LambdaCollection, Release, FSession
+from nwpackageversions import LocalPackageLoader, Package, RuntimeChecker, PyPiBadgeFetcher, Validator, JsonFormatter
+from nwpackageversions import PyPiReleaseFetcher, RequirementChecker, RequirementDetail, RequirementSummary, XMLItem
+from nwpackageversions import _MessageCollectionValidator, _MessageCollectionLocalPackageLoader, _MessageCollectionRequirementChecker
+from nwpackageversions import _MessageCollectionPyPiReleaseFetcher, _MessageCollectionRuntimeChecker
 
 # SUPPORT METHODS
 class ObjectMother():
@@ -659,7 +660,7 @@ class ValidatorTestCase(unittest.TestCase):
         # Arrange
         waiting_time : int = 2
         minimum_wt : int = 5
-        expected : str = _MessageCollection.waiting_time_cant_be_less_than(waiting_time, minimum_wt)
+        expected : str = _MessageCollectionValidator.waiting_time_cant_be_less_than(waiting_time, minimum_wt)
 
         # Act, Assert
         with self.assertRaises(Exception) as context:
@@ -678,7 +679,7 @@ class ValidatorTestCase(unittest.TestCase):
 
         # Arrange
         file_path : str = r"C:/NonExistentFile.txt"
-        expected : str = _MessageCollection.provided_file_path_doesnt_exist(file_path)
+        expected : str = _MessageCollectionValidator.provided_file_path_doesnt_exist(file_path)
 
         # Act, Assert
         with patch("os.path.isfile", return_value = False):
@@ -925,8 +926,8 @@ class LocalPackageLoaderTestCase(unittest.TestCase):
             ))
     
     @parameterized.expand([
-        [r"C:/randomfile.txt", _MessageCollection.no_loading_strategy_found(r"C:/randomfile.txt")],
-        [r"C:/Dockerfile", _MessageCollection.no_packages_found(r"C:/Dockerfile")]
+        [r"C:/randomfile.txt", _MessageCollectionLocalPackageLoader.no_loading_strategy_found(r"C:/randomfile.txt")],
+        [r"C:/Dockerfile", _MessageCollectionLocalPackageLoader.no_packages_found(r"C:/Dockerfile")]
     ])    
     def test_load_shouldraiseexceptionandexpectedmessage_whenunexpected(self, file_path : str, msg : str) -> None:
         
@@ -1130,7 +1131,7 @@ class PyPiReleaseFetcherTestCase(unittest.TestCase):
         xml_response.text = xml_content
 
         get_function_mock : Callable[[str], Response] = Mock(return_value = xml_response)
-        msg : str = _MessageCollection.no_suitable_xml_items_found(url = "https://pypi.org/rss/project/pandas/releases.xml")
+        msg : str = _MessageCollectionPyPiReleaseFetcher.no_suitable_xml_items_found(url = "https://pypi.org/rss/project/pandas/releases.xml")
 
         # Act, Assert
         with self.assertRaises(expected_exception = Exception, msg = msg):
@@ -1240,7 +1241,7 @@ class RuntimeCheckerTestCase(unittest.TestCase):
                 runtime_checker._RuntimeChecker__get_runtime_version() #type: ignore
 
             self.assertEqual(
-                _MessageCollection.python_version_unexpected_output(),
+                _MessageCollectionRuntimeChecker.python_version_unexpected_output(),
                 str(context.exception))
 
     @parameterized.expand([
@@ -1291,7 +1292,7 @@ class RequirementCheckerTestCase(unittest.TestCase):
 
         self.package1 : Package = Package(name = "pandas", version = "2.2.3")
         self.release1 : Release = Release(package_name = "pandas", version = "2.2.3", date = datetime(2024, 9, 20, 13, 8, 42))
-        self.expected_tpl1 : Tuple[bool, str] = (True, _MessageCollection.current_version_matches(self.package1, self.release1))
+        self.expected_tpl1 : Tuple[bool, str] = (True, _MessageCollectionRequirementChecker.current_version_matches(self.package1, self.release1))
 
         self.l_session1 : LSession = LSession(
             packages = [ self.package1 ],
@@ -1318,7 +1319,7 @@ class RequirementCheckerTestCase(unittest.TestCase):
 
         self.package2 : Package = Package(name = "pandas", version = "2.2.2")
         self.release2 : Release = Release(package_name = "pandas", version = "2.2.3", date = datetime(2024, 9, 20, 13, 8, 42))
-        self.expected_tpl2 : Tuple[bool, str] = (False, _MessageCollection.current_version_doesnt_match(self.package2, self.release2))
+        self.expected_tpl2 : Tuple[bool, str] = (False, _MessageCollectionRequirementChecker.current_version_doesnt_match(self.package2, self.release2))
 
     def test_compare_shouldreturnexpectedtuple_whenversionsmatch(self) -> None:
         
@@ -1376,7 +1377,7 @@ class RequirementCheckerTestCase(unittest.TestCase):
         file_path : str = r"C:/Dockerfile"
         waiting_time : int = 2
         minimum_wt : int = 5
-        expected : str = _MessageCollection.waiting_time_cant_be_less_than(waiting_time, minimum_wt)
+        expected : str = _MessageCollectionValidator.waiting_time_cant_be_less_than(waiting_time, minimum_wt)
 
         # Act, Assert
         with self.assertRaises(expected_exception = Exception, msg = expected):

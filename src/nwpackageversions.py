@@ -164,13 +164,6 @@ class RequirementSummary():
     details : list[RequirementDetail]
 
 # STATIC CLASSES
-class _MessageCollectionLambdaCollection():
-
-    '''Collects all the messages used for logging and for the exceptions used by LambdaCollection.'''
-
-    @staticmethod
-    def python_version_unexpected_output() -> str:
-        return "The 'python3 --version' command returned an unexpected output."
 class _MessageCollectionValidator():
 
     '''Collects all the messages used for logging and for the exceptions used by Validator.'''
@@ -219,7 +212,11 @@ class _MessageCollectionRuntimeChecker():
         "Converts version to string."
 
         return f"{version[0]}.{version[1]}.{version[2]}"
-    
+
+    @staticmethod
+    def python_version_unexpected_output() -> str:
+        return "The 'python3 --version' command returned an unexpected output."
+
     @staticmethod
     def installed_python_version_matching(installed : Tuple[int, int, int], required : Tuple[int, int, int]) -> str:
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
@@ -231,22 +228,6 @@ class _MessageCollectionRuntimeChecker():
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
         required_str : str = _MessageCollectionRuntimeChecker.__format_version(version = required)
         return f"Warning! The installed Python is not matching the expected one (installed: '{installed_str}', expected: '{required_str}')."
-class _MessageCollection(
-    _MessageCollectionLambdaCollection,
-    _MessageCollectionValidator,
-    _MessageCollectionLocalPackageLoader,
-    _MessageCollectionRequirementChecker,
-    _MessageCollectionPyPiReleaseFetcher,
-    _MessageCollectionRuntimeChecker):
-
-    '''Collects all the messages used for logging and for the exceptions.'''
-
-    pass
-
-    
-  
-
-    # LanguageChecker
 class LambdaCollection():
 
     '''Provides useful lambda functions.'''
@@ -302,7 +283,7 @@ class Validator():
         minimum_wt : int = 5
 
         if waiting_time < minimum_wt:
-            raise Exception(_MessageCollection.waiting_time_cant_be_less_than(waiting_time, minimum_wt))
+            raise Exception(_MessageCollectionValidator.waiting_time_cant_be_less_than(waiting_time, minimum_wt))
 
     @staticmethod
     def validate_file_path(file_path : str) -> None:
@@ -310,7 +291,7 @@ class Validator():
         '''Returns file_path or raises Exception.'''
 
         if not os.path.isfile(file_path):
-            raise Exception(_MessageCollection.provided_file_path_doesnt_exist(file_path))
+            raise Exception(_MessageCollectionValidator.provided_file_path_doesnt_exist(file_path))
 
 # PROTOCOLS
 @runtime_checkable
@@ -583,10 +564,10 @@ class LocalPackageLoader():
         elif self.__is_dockerfile(file_path = file_path):
             l_session = self.__load_from_dockerfile(file_path = file_path)
         else:
-            raise Exception(_MessageCollection.no_loading_strategy_found(file_path))
+            raise Exception(_MessageCollectionLocalPackageLoader.no_loading_strategy_found(file_path))
         
         if len(l_session.packages) == 0:
-            raise Exception(_MessageCollection.no_packages_found(file_path))
+            raise Exception(_MessageCollectionLocalPackageLoader.no_packages_found(file_path))
 
         return cast(LSession, l_session)
 class PyPiBadgeFetcher():
@@ -895,7 +876,7 @@ class PyPiReleaseFetcher():
         xml_items_clean, badges = self.__process_stable_releases(package_name = package_name, xml_items_clean = xml_items_clean, only_stable_releases = only_stable_releases)
             
         if len(xml_items_clean) == 0:
-            raise Exception(_MessageCollection.no_suitable_xml_items_found(url = url))
+            raise Exception(_MessageCollectionPyPiReleaseFetcher.no_suitable_xml_items_found(url = url))
 
         releases : list[Release] = self.__convert_to_releases(package_name = package_name, xml_items = xml_items_clean)
         releases = self.__sort_by_date(releases = releases)
@@ -940,7 +921,7 @@ class RuntimeChecker():
         version_lst : list[str] = str(process.stdout).replace("Python", "").replace("\n", "").strip().split(".")
 
         if (len(version_lst) != 3):
-            raise Exception(_MessageCollection.python_version_unexpected_output())
+            raise Exception(_MessageCollectionRuntimeChecker.python_version_unexpected_output())
         
         version_tpl : Tuple[int, int, int] = (int(version_lst[0]), int(version_lst[1]), int(version_lst[2]))
 
@@ -953,9 +934,9 @@ class RuntimeChecker():
         runtime_version : Tuple[int, int, int] = self.__get_runtime_version()
         
         if runtime_version == required:
-            return _MessageCollection.installed_python_version_matching(installed = runtime_version, required = required)
+            return _MessageCollectionRuntimeChecker.installed_python_version_matching(installed = runtime_version, required = required)
         else:
-            return _MessageCollection.installed_python_version_not_matching(installed = runtime_version, required = required)
+            return _MessageCollectionRuntimeChecker.installed_python_version_not_matching(installed = runtime_version, required = required)
     def try_get_status(self, required : Tuple[int, int, int]) -> str:
 
         try:
@@ -995,10 +976,10 @@ class RequirementChecker():
 
         if current_package.version == most_recent_release.version:
             is_version_matching = True
-            description = _MessageCollection.current_version_matches(current_package, most_recent_release)
+            description = _MessageCollectionRequirementChecker.current_version_matches(current_package, most_recent_release)
         else:
             is_version_matching = False
-            description = _MessageCollection.current_version_doesnt_match(current_package, most_recent_release)
+            description = _MessageCollectionRequirementChecker.current_version_doesnt_match(current_package, most_recent_release)
 
         return (cast(bool, is_version_matching), cast(str, description))
     def __create_requirement_detail(self, current_package : Package, most_recent_release : Release) -> RequirementDetail:

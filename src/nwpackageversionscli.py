@@ -71,13 +71,6 @@ class _MessageCollectionCLIValidator():
     @staticmethod
     def provided_required_not_valid(required : str) -> str:
         return f"The provided 'required' ('{required}') is not a valid version."
-class _MessageCollection(
-    _MessageCollectionAsciiBannerManager,
-    _MessageCollectionCLIValidator):
-
-    '''Collects all the messages used for logging and for the exceptions.'''
-
-    pass
 
 # CLASSES
 class AsciiBannerManager:
@@ -95,7 +88,7 @@ class AsciiBannerManager:
         """Validates the provided 'version'."""
 
         if not version or not version.strip():
-            raise ValueError(_MessageCollection.provided_version_empty_whitespace())
+            raise ValueError(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace())
     def __create_figlet(self) -> tuple:
         
         """Returns a tuple containing the figlet and its width."""
@@ -264,7 +257,7 @@ class CLIValidator:
         match : Optional[Match] = re.match(pattern, required)
 
         if not match:
-            raise ArgumentTypeError(_MessageCollection.provided_required_not_valid(required))
+            raise ArgumentTypeError(_MessageCollectionCLIValidator.provided_required_not_valid(required))
 
         item_1, item_2, item_3 = map(int, match.groups())
         version_tpl : Tuple[int, int, int] = (item_1, item_2, item_3)
