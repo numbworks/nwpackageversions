@@ -6,7 +6,7 @@ Contact: numbworks@gmail.com
 | Date | Author | Description |
 |---|---|---|
 | 2024-10-07 | numbworks | Created. |
-| 2026-07-05 | numbworks | Last update (2.0.1). |
+| 2026-12-20 | numbworks | Last update (v2.0.2). |
 
 ## Introduction
 
