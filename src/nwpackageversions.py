@@ -1141,7 +1141,7 @@ class RuntimeChecker():
     __hr_checker : HostRuntimeChecker
     __df_checker : DockerfileRuntimeChecker
 
-    def __init_(
+    def __init__(
         self, 
         hr_checker : HostRuntimeChecker = HostRuntimeChecker(),
         df_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker()) -> None:
