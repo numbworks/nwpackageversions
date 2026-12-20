@@ -383,7 +383,7 @@ class CLIManagerTestCase(unittest.TestCase):
 
         # Arrange
         expected : str = "Runtime Status"
-        args : Namespace = Namespace(command = CLISTRING.COMMAND_RUNTIME_NAME, required = (3, 12, 5))
+        args : Namespace = Namespace(command = CLISTRING.COMMAND_RUNTIME_NAME, required = (3, 12, 5), file_path = None)
         
         ap_mock : MagicMock = MagicMock(spec = ArgumentParser)
         ap_mock.parse_args.return_value = args
@@ -406,7 +406,7 @@ class CLIManagerTestCase(unittest.TestCase):
         cli_manager.parse()
 
         # Assert
-        runtime_checker.try_get_status.assert_called_once_with(required = args.required)
+        runtime_checker.try_get_status.assert_called_once_with(required = args.required, file_path = args.file_path)
         logging_function.assert_any_call(expected)
     def test_parse_shouldlogstatusanddispatchtorequirementchecker_whencommandisrequirements(self):
 
