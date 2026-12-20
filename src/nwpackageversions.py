@@ -170,6 +170,17 @@ class _MessageCollectionRuntimeChecker():
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
         required_str : str = _MessageCollectionRuntimeChecker.__format_version(version = required)
         return f"Warning! The installed Python is not matching the expected one (installed: '{installed_str}', expected: '{required_str}')."
+class _MessageCollectionBaseImageChecker():
+
+    '''Collects all the messages used for logging and for the exceptions used by BaseImageParser.'''
+
+    @staticmethod
+    def file_is_not_dockerfile(file_path : str) -> str:
+        return f"The provided file ('{file_path}') is not a Dockerfile."
+
+    @staticmethod
+    def base_image_not_supported() -> str:
+        return "Base image format not supported, it's not possible to extract runtime version. Only official Python images are supported."
 class LambdaCollection():
 
     '''Provides useful lambda functions.'''
@@ -1019,6 +1030,110 @@ class RuntimeChecker():
         
         except Exception as e:
             return str(e)
+class BaseImageChecker():
+
+    '''Extracts Python runtime versions from official Dockerfile base images.'''
+
+    __file_reader_function : Callable[[str], str]
+
+    def __init__(self, file_reader_function : Callable[[str], str] = LambdaCollection.file_reader_function()) -> None:
+        self.__file_reader_function = file_reader_function
+
+    def __is_dockerfile(self, file_path : str) -> bool:
+
+        '''
+            Returns True if file_path contains a known file name for a Dockerfile file.
+
+            Examples:
+                - r"C:/Dockerfile"
+                - r"C:/Dockerfile_175621"
+                - r"C:/Dockerfile_demo"
+        '''
+
+        if file_path.endswith("Dockerfile"):
+            return True
+        
+        pattern : str = r".*\\Dockerfile(_.+)?$"
+        if re.match(pattern, file_path.replace("/", "\\")):
+            return True
+        
+        return False
+    def __try_parse(self, content : str) -> Tuple[int, int, int]:
+	
+        '''
+			Attempts to parse runtime version from the base image name.
+	
+			Examples:
+			
+				- "FROM python:3.15.3" 											-> (3, 15, 3)
+				- "FROM python:3.15.3-trixie" 									-> (3, 15, 3)
+				- "FROM python:3.15.3-windowsservercore-ltsc2025"				-> (3, 15, 3)
+				- "FROM python:3.12.5@sha256:0123456789abcdef" 					-> (3, 12, 5)
+				- "FROM python:3.12.5-slim-bookworm@sha256:0123456789abcdef"	-> (3, 12, 5)
+				- "FROM python:3.12.5-bookworm" 								-> (3, 12, 5)
+				- "FROM python:3.12.5_custom" 									-> (3, 12, 5)
+				
+			Not supported:
+
+				- "FROM python:3.15"			
+				- "FROM python:3.16-rc"
+				- "FROM python:3.16-rc-windowsservercore"
+				- "FROM python:3.16.0a3-trixie"
+		'''
+	
+        from_pattern : Pattern = re.compile(r"^\s*FROM\s+([^\s]+)", re.IGNORECASE)
+        tag_pattern : Pattern = re.compile(r"^python:(\d+)\.(\d+)\.(\d+)(?:[-_][A-Za-z0-9._-]+)?(?:@.+)?$")
+
+        for line in content.splitlines():
+		
+            match : Optional[Match] = from_pattern.match(line)
+            if not match:
+                continue
+
+            image_ref : str = match.group(1).strip().lower()
+            tag_match : Optional[Match] = tag_pattern.match(image_ref)
+			
+            if not tag_match:
+                raise Exception(_MessageCollectionBaseImageChecker.base_image_not_supported())
+
+            major, minor, patch = map(int, tag_match.groups())
+			
+            return (major, minor, patch)
+
+        raise Exception(_MessageCollectionBaseImageChecker.base_image_not_supported())	
+    def __load_from_dockerfile(self, file_path : str) -> Tuple[int, int, int]:
+
+        '''
+			Expects a file_path to a "Dockerfile" file that builds out of official Python base image:
+
+		'''
+		
+        Validator().validate_file_path(file_path)
+
+        if not self.__is_dockerfile(file_path = file_path):
+            raise Exception(_MessageCollectionBaseImageChecker.file_is_not_dockerfile(file_path = file_path))
+
+        content : str = self.__file_reader_function(file_path)
+        major, minor, patch = self.__try_parse(content)
+
+        return major, minor, patch
+
+    def get_status(self, file_path : str) -> Tuple[int, int, int]:
+	
+        '''Returns the Python runtime version tuple from the Dockerfile or raises.'''
+        
+        return self.__load_from_dockerfile(file_path = file_path)
+    def try_get_status(self, file_path : str) -> Tuple[Optional[Tuple[int, int, int]], Optional[str]]:
+	
+        '''Returns (version, error) without raising on invalid files or images.'''
+        
+        try:
+            
+            return (self.get_status(file_path = file_path), None)
+        
+        except Exception as e:
+            
+            return (None, str(e))
 class RequirementChecker():
 
     '''This class collects all the logic related to requirement status checking.'''
