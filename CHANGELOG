@@ -1,4 +1,6 @@
 v2.0.2
+- Application:
+	- Feature: added "--file_path" option for "runtime".
 - Maintenance:
 	- Added SeeAlso-responsibleai, SeeAlso-nwpublishers.
 - Documentation:
