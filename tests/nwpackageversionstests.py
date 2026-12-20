@@ -12,7 +12,8 @@ from unittest.mock import Mock, patch, mock_open, MagicMock
 
 # LOCAL MODULES
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
-from nwpackageversions import _MessageCollectionDockerfileRuntimeChecker, Badge, BasicFormatter, DockerfileRuntimeChecker, Formatter, LSession, LambdaCollection, Release, FSession, RuntimeChecker
+from nwpackageversions import _MessageCollectionDockerfileRuntimeChecker, Badge, BasicFormatter, DockerfileRuntimeChecker
+from nwpackageversions import Formatter, LSession, LambdaCollection, Release, FSession, RuntimeChecker
 from nwpackageversions import LocalPackageLoader, Package, HostRuntimeChecker, PyPiBadgeFetcher, Validator, JsonFormatter
 from nwpackageversions import PyPiReleaseFetcher, RequirementChecker, RequirementDetail, RequirementSummary, XMLItem
 from nwpackageversions import _MessageCollectionValidator, _MessageCollectionLocalPackageLoader, _MessageCollectionRequirementChecker
