@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, Mock, patch
 # LOCAL MODULES
 import sys, os
 sys.path.append(os.path.dirname(__file__).replace('tests', 'src'))
-from nwpackageversions import RequirementChecker, RuntimeChecker
+from nwpackageversions import RequirementChecker, HostRuntimeChecker
 from nwpackageversionscli import CLISTRING, APFactory, AsciiBannerManager, CLIManager, CLIValidator, TerminalWindowManager
 from nwpackageversionscli import _MessageCollectionAsciiBannerManager, _MessageCollectionCLIValidator
 
@@ -391,7 +391,7 @@ class CLIManagerTestCase(unittest.TestCase):
         ap_factory : MagicMock = MagicMock(spec = APFactory)
         ap_factory.create.return_value = ap_mock
         
-        runtime_checker : MagicMock = MagicMock(spec = RuntimeChecker)
+        runtime_checker : MagicMock = MagicMock(spec = HostRuntimeChecker)
         runtime_checker.try_get_status.return_value = expected
         
         logging_function : MagicMock = MagicMock()

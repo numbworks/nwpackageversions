@@ -15,7 +15,7 @@ from subprocess import CompletedProcess
 from typing import Any, Callable, Final, Optional, Tuple
 
 # LOCAL/NW MODULES
-from nwpackageversions import RequirementChecker, RuntimeChecker, LambdaCollection, DEFAULT
+from nwpackageversions import RequirementChecker, HostRuntimeChecker, LambdaCollection, DEFAULT
 from setupinfo import CLI_DESCRIPTION, PROJECT_VERSION
 
 # GENERIC CLASSES
@@ -327,7 +327,7 @@ class CLIManager():
 
     __ap_factory : APFactory
     __ascii_banner_manager : AsciiBannerManager
-    __runtime_checker : RuntimeChecker
+    __runtime_checker : HostRuntimeChecker
     __requirement_checker : RequirementChecker
     __tw_manager : TerminalWindowManager
     __logging_function : Callable[[str], None]
@@ -336,7 +336,7 @@ class CLIManager():
         self, 
         ap_factory : APFactory = APFactory(), 
         ascii_banner_manager : AsciiBannerManager = AsciiBannerManager(),
-        runtime_checker : RuntimeChecker = RuntimeChecker(),
+        runtime_checker : HostRuntimeChecker = HostRuntimeChecker(),
         requirement_checker : RequirementChecker = RequirementChecker(),
         tw_manager : TerminalWindowManager = TerminalWindowManager(),
         logging_function : Callable[[str], None] = LambdaCollection.logging_function()) -> None:

@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch, mock_open, MagicMock
 # LOCAL MODULES
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 from nwpackageversions import Badge, BasicFormatter, Formatter, LSession, LambdaCollection, Release, FSession
-from nwpackageversions import LocalPackageLoader, Package, RuntimeChecker, PyPiBadgeFetcher, Validator, JsonFormatter
+from nwpackageversions import LocalPackageLoader, Package, HostRuntimeChecker, PyPiBadgeFetcher, Validator, JsonFormatter
 from nwpackageversions import PyPiReleaseFetcher, RequirementChecker, RequirementDetail, RequirementSummary, XMLItem
 from nwpackageversions import _MessageCollectionValidator, _MessageCollectionLocalPackageLoader, _MessageCollectionRequirementChecker
 from nwpackageversions import _MessageCollectionPyPiReleaseFetcher, _MessageCollectionRuntimeChecker
@@ -1477,7 +1477,7 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         process.stdout = stdout
         
         # Act
-        runtime_checker : RuntimeChecker = RuntimeChecker()
+        runtime_checker : HostRuntimeChecker = HostRuntimeChecker()
         actual : Optional[Tuple[int, int, int]] = None
 
         with patch("platform.system", return_value = "Linux"):
@@ -1495,7 +1495,7 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         process.stdout = stdout
 
         # Act, Assert
-        runtime_checker : RuntimeChecker = RuntimeChecker()
+        runtime_checker : HostRuntimeChecker = HostRuntimeChecker()
 
         with patch("subprocess.run", return_value = process):
             with self.assertRaises(Exception) as context:
@@ -1512,10 +1512,10 @@ class RuntimeCheckerTestCase(unittest.TestCase):
     def test_getstatus_shouldreturnexpectedstring_wheninvoked(self, installed : Tuple[int, int, int], required : Tuple[int, int, int], expected : str):
 
         # Arrange
-        with patch.object(RuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
+        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
 
             # Act
-            actual : str = RuntimeChecker().get_status(required = required)
+            actual : str = HostRuntimeChecker().get_status(required = required)
 
             # Assert
             self.assertEqual(actual, expected)
@@ -1527,10 +1527,10 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         required : Tuple[int, int, int] = (3, 12, 1)
         expected : str = "The installed Python version is matching the expected one (installed: '3.12.1', expected: '3.12.1')."
         
-        with patch.object(RuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
+        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
 
             # Act
-            actual : str = RuntimeChecker().try_get_status(required = required)
+            actual : str = HostRuntimeChecker().try_get_status(required = required)
 
             # Assert
             self.assertEqual(actual, expected)
@@ -1540,10 +1540,10 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         expected : str = "Some error occurred."
         required : Tuple[int, int, int] = (3, 12, 1)
         
-        with patch.object(RuntimeChecker, "_RuntimeChecker__get_runtime_version", side_effect = Exception(expected)):
+        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", side_effect = Exception(expected)):
 
             # Act
-            actual : str = RuntimeChecker().try_get_status(required = required)
+            actual : str = HostRuntimeChecker().try_get_status(required = required)
 
             # Assert
             self.assertEqual(actual, expected)

@@ -108,7 +108,7 @@ class RequirementSummary():
 # STATIC CLASSES
 class _MessageCollectionValidator():
 
-    '''Collects all the messages used for logging and for the exceptions used by Validator.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def waiting_time_cant_be_less_than(waiting_time : int, expected : int) -> str:
@@ -119,7 +119,7 @@ class _MessageCollectionValidator():
         return f"The provided 'file_path' doesn't exist: '{file_path}'."
 class _MessageCollectionLocalPackageLoader():
 
-    '''Collects all the messages used for logging and for the exceptions used by LocalPackageLoader.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def no_loading_strategy_found(file_path : str) -> str:
@@ -129,7 +129,7 @@ class _MessageCollectionLocalPackageLoader():
         return f"No packages found in '{file_path}'. Please open the documentation to check the expected layout of the supported files."
 class _MessageCollectionRequirementChecker():
 
-    '''Collects all the messages used for logging and for the exceptions used by RequirementChecker.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def current_version_matches(current_package : Package, most_recent_release : Release) -> str:
@@ -139,14 +139,14 @@ class _MessageCollectionRequirementChecker():
         return f"The current version ('{current_package.version}') of '{current_package.name}' doesn't match with the most recent release ('{most_recent_release.version}', '{most_recent_release.date.strftime("%Y-%m-%d")}')."
 class _MessageCollectionPyPiReleaseFetcher():
 
-    '''Collects all the messages used for logging and for the exceptions used by PyPiReleaseFetcher.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def no_suitable_xml_items_found(url : str) -> str:
         return f"No suitable XML items found in '{url}'. The application is not able to establish the most recent release."
 class _MessageCollectionRuntimeChecker():
 
-    '''Collects all the messages used for logging and for the exceptions used by RuntimeChecker.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def __format_version(version : Tuple[int, int, int]) -> str:
@@ -170,9 +170,9 @@ class _MessageCollectionRuntimeChecker():
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
         required_str : str = _MessageCollectionRuntimeChecker.__format_version(version = required)
         return f"Warning! The installed Python is not matching the expected one (installed: '{installed_str}', expected: '{required_str}')."
-class _MessageCollectionBaseImageChecker():
+class _MessageCollectionDockerfileRuntimeChecker():
 
-    '''Collects all the messages used for logging and for the exceptions used by BaseImageParser.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def file_is_not_dockerfile(file_path : str) -> str:
@@ -975,9 +975,9 @@ class PyPiReleaseFetcher():
         )
 
         return f_session
-class RuntimeChecker():
+class HostRuntimeChecker():
 
-    '''Collects all the logic related to Python runtime checks.'''
+    '''Collects all the logic related to Python runtime checks against the host machine.'''
 
     def __get_runtime_version(self) -> Tuple[int, int, int]:
 
@@ -1030,9 +1030,9 @@ class RuntimeChecker():
         
         except Exception as e:
             return str(e)
-class BaseImageChecker():
+class DockerfileRuntimeChecker():
 
-    '''Extracts Python runtime versions from official Dockerfile base images.'''
+    '''Collects all the logic related to Python runtime checks against a Dockerfile.'''
 
     __file_reader_function : Callable[[str], str]
 
@@ -1094,13 +1094,13 @@ class BaseImageChecker():
             tag_match : Optional[Match] = tag_pattern.match(image_ref)
 			
             if not tag_match:
-                raise Exception(_MessageCollectionBaseImageChecker.base_image_not_supported())
+                raise Exception(_MessageCollectionDockerfileRuntimeChecker.base_image_not_supported())
 
             major, minor, patch = map(int, tag_match.groups())
 			
             return (major, minor, patch)
 
-        raise Exception(_MessageCollectionBaseImageChecker.base_image_not_supported())	
+        raise Exception(_MessageCollectionDockerfileRuntimeChecker.base_image_not_supported())	
     def __load_from_dockerfile(self, file_path : str) -> Tuple[int, int, int]:
 
         '''
@@ -1111,7 +1111,7 @@ class BaseImageChecker():
         Validator().validate_file_path(file_path)
 
         if not self.__is_dockerfile(file_path = file_path):
-            raise Exception(_MessageCollectionBaseImageChecker.file_is_not_dockerfile(file_path = file_path))
+            raise Exception(_MessageCollectionDockerfileRuntimeChecker.file_is_not_dockerfile(file_path = file_path))
 
         content : str = self.__file_reader_function(file_path)
         major, minor, patch = self.__try_parse(content)
@@ -1134,6 +1134,43 @@ class BaseImageChecker():
         except Exception as e:
             
             return (None, str(e))
+class RuntimeChecker():
+
+    '''Orchestrates all the runtime checking logic.'''
+
+    __hr_checker : HostRuntimeChecker
+    __df_checker : DockerfileRuntimeChecker
+
+    def __init_(
+        self, 
+        hr_checker : HostRuntimeChecker = HostRuntimeChecker(),
+        df_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker()) -> None:
+
+        self.__hr_checker = hr_checker
+        self.__df_checker = df_checker
+
+    def get_status(self, required : Tuple[int, int, int], file_path : Optional[str] = None) -> str:
+        
+        '''Returns the runtime comparison status message for the host or Dockerfile.'''
+
+        if file_path is not None:
+            
+            runtime_version : Tuple[int, int, int] = self.__df_checker.get_status(file_path = file_path)
+            
+            if runtime_version == required:
+                return _MessageCollectionRuntimeChecker.installed_python_version_matching(installed = runtime_version, required = required)
+            
+            return _MessageCollectionRuntimeChecker.installed_python_version_not_matching(installed = runtime_version, required = required)
+
+        return self.__hr_checker.get_status(required = required)
+    def try_get_status(self, required : Tuple[int, int, int], file_path : Optional[str] = None) -> str:
+        
+        '''Returns the runtime status message or the stringified exception message.'''
+
+        try:
+            return self.get_status(required = required, file_path = file_path)
+        except Exception as e:
+            return str(e)
 class RequirementChecker():
 
     '''This class collects all the logic related to requirement status checking.'''
