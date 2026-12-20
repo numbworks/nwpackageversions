@@ -47,14 +47,6 @@ class LSession():
 
     packages : list[Package]
     unparsed_lines : list[str]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'packages': '{len(self.packages)}', "
-                f"'unparsed_lines': '{len(self.unparsed_lines)}'"
-                " }"                
-            )  
 @dataclass(frozen = True)
 class Badge():
 
@@ -63,17 +55,6 @@ class Badge():
     package_name : str
     version : str
     label : Literal["pre-release", "yanked"]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'version': '{self.version}', "
-                f"'label': '{self.label}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class XMLItem():
 
@@ -85,19 +66,6 @@ class XMLItem():
     author : Optional[str]
     pubdate : Optional[datetime]
     pubdate_str : Optional[str]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'title': '{self.title}', "
-                f"'link': '{self.link}', "
-                f"'description': '{self.description}', "
-                f"'author': '{self.author}', "                                
-                f"'pubdate_str': '{self.pubdate_str}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class Release():
 
@@ -106,17 +74,6 @@ class Release():
     package_name : str
     version : str
     date : datetime
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'version': '{self.version}', "
-                f"'date': '{self.date.strftime("%Y-%m-%d")}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class FSession():
 
@@ -127,21 +84,6 @@ class FSession():
     releases : list[Release]
     xml_items : list[XMLItem]
     badges : Optional[list[Badge]]
-
-    def __str__(self):
-
-        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime("%Y-%m-%d")}')"
-        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
-
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'most_recent_release': '{mrr_formatter(self.most_recent_release)}', "
-                f"'releases': '{len(self.releases)}', "
-                f"'xml_items': '{len(self.xml_items)}', "
-                f"'badges': '{badge_formatter(self.badges)}'"
-                " }"                
-            )
 @dataclass(frozen = True)
 class RequirementDetail():
 
@@ -299,6 +241,11 @@ class Formatter(Protocol):
 
     '''This protocol defines the interface for formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str: ...
+    def format_badge(self, badge : Badge) -> str: ...
+    def format_xml_item(self, xml_item : XMLItem) -> str: ...
+    def format_release(self, release : Release) -> str: ...
+    def format_f_session(self, f_session : FSession) -> str: ...
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str: ...
     def format_requirement_details(self, requirement_details : list[RequirementDetail]) -> str: ...
     def format_requirement_summary(self, requirement_summary : RequirementSummary, with_details : bool = True) -> str: ...
@@ -308,6 +255,72 @@ class JsonFormatter():
 
     '''This class collects all the logic related to formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'packages': '{len(l_session.packages)}', "
+            f"'unparsed_lines': '{len(l_session.unparsed_lines)}'"
+            " }")
+
+        return formatted
+    def format_badge(self, badge : Badge) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{badge.package_name}', "
+            f"'version': '{badge.version}', "
+            f"'label': '{badge.label}'"
+            " }")
+
+        return formatted
+    def format_xml_item(self, xml_item : XMLItem) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'title': '{xml_item.title}', "
+            f"'link': '{xml_item.link}', "
+            f"'description': '{xml_item.description}', "
+            f"'author': '{xml_item.author}', "
+            f"'pubdate_str': '{xml_item.pubdate_str}'"
+            " }")
+
+        return formatted
+    def format_release(self, release : Release) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{release.package_name}', "
+            f"'version': '{release.version}', "
+            f"'date': '{release.date.strftime('%Y-%m-%d')}'"
+            " }")
+
+        return formatted
+    def format_f_session(self, f_session : FSession) -> str:
+
+        '''Formats the provided object.'''
+
+        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime('%Y-%m-%d')}')"
+        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{f_session.package_name}', "
+            f"'most_recent_release': '{mrr_formatter(f_session.most_recent_release)}', "
+            f"'releases': '{len(f_session.releases)}', "
+            f"'xml_items': '{len(f_session.xml_items)}', "
+            f"'badges': '{badge_formatter(f_session.badges)}'"
+            " }")
+
+        return formatted
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str:
 
         '''Formats the provided object.'''
@@ -346,6 +359,67 @@ class BasicFormatter():
 
     '''This class collects all the logic related to formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"packages: '{len(l_session.packages)}'",
+            f"unparsed_lines: '{len(l_session.unparsed_lines)}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_badge(self, badge : Badge) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"package_name: '{badge.package_name}'",
+            f"version: '{badge.version}'",
+            f"label: '{badge.label}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_xml_item(self, xml_item : XMLItem) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"title: '{xml_item.title}'",
+            f"link: '{xml_item.link}'",
+            f"description: '{xml_item.description}'",
+            f"author: '{xml_item.author}'",
+            f"pubdate_str: '{xml_item.pubdate_str}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_release(self, release : Release) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"package_name: '{release.package_name}'",
+            f"version: '{release.version}'",
+            f"date: '{release.date.strftime('%Y-%m-%d')}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_f_session(self, f_session : FSession) -> str:
+
+        '''Formats the provided object.'''
+
+        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime('%Y-%m-%d')}')"
+        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
+
+        lines : list[str] = [
+            f"package_name: '{f_session.package_name}'",
+            f"most_recent_release: '{mrr_formatter(f_session.most_recent_release)}'",
+            f"releases: '{len(f_session.releases)}'",
+            f"xml_items: '{len(f_session.xml_items)}'",
+            f"badges: '{badge_formatter(f_session.badges)}'"
+        ]
+
+        return str.join("\n", lines)
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str:
 
         '''Formats the provided object.'''
