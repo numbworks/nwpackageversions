@@ -6,7 +6,7 @@ Contact: numbworks@gmail.com
 | Date | Author | Description |
 |---|---|---|
 | 2026-04-11 | numbworks | Created. |
-| 2026-07-05 | numbworks | Last update (2.0.1). |
+| 2026-12-20 | numbworks | Last update (v2.0.2). |
 
 ## Introduction
 
@@ -17,19 +17,19 @@ Contact: numbworks@gmail.com
 |Command|*Sub Command*|Options|Exit Codes|
 |---|---|---|---|
 |||*--help, -h*|Success|
-|runtime||--required <br/>|Success<br/>Failure|
+|runtime||--required <br/> *--file_path* <br/>|Success<br/>Failure|
 |requirements||--file_path <br/> *--only_stable_releases* <br/> *--waiting_time*|Success<br/>Failure|
 
 |Option|Choices / Value|Default|
 |---|---|---|
 |--required|`<version>`|-|
-|--file_paths|`<file path>`|-|
+|--file_path|`<file path>`|-|
 |*--only_stable_releases*|[`true`, `false`]|[`true`]|
 |*--waiting_time*|`<seconds>`|[`15`]|
 
 ## Examples
 
-Run it against the current runtime:
+Compare the required runtime against the host's one:
 
 ```sh
 root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
@@ -46,15 +46,42 @@ root@e584fefc57f0:/# nwpver runtime --required 3.12.5
  ##:. ###: ##: ##: ##: ##:::::::::. ## ##::: ##::::::: ##::. ##::
  ##::. ##:. ###. ###:: ##::::::::::. ###:::: ########: ##:::. ##:
 ..::::..:::...::...:::..::::::::::::...:::::........::..:::::..::
-**********************************************Version: 2.0.1*****
+**********************************************Version: 2.0.2*****
 
 command: 'runtime'
 required: '(3, 12, 5)'
+file_path: 'None'
 
 The installed Python version is matching the expected one (installed: '3.12.5', expected: '3.12.5').
 ```
 
-Run it against a `file_path`:
+Compare the required runtime against a Dockerfile's one:
+
+```sh
+root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
+root@e584fefc57f0:/# nwpver runtime --required 3.12.5 --file_path .devcontainer/main/Dockerfile
+```
+
+```
+*****************************************************************
+'##::: ##:'##:::::'##:'########::'##::::'##:'########:'########::
+ ###:: ##: ##:'##: ##: ##.... ##: ##:::: ##: ##.....:: ##.... ##:
+ ####: ##: ##: ##: ##: ##:::: ##: ##:::: ##: ##::::::: ##:::: ##:
+ ## ## ##: ##: ##: ##: ########:: ##:::: ##: ######::: ########::
+ ##. ####: ##: ##: ##: ##.....:::. ##:: ##:: ##...:::: ##.. ##:::
+ ##:. ###: ##: ##: ##: ##:::::::::. ## ##::: ##::::::: ##::. ##::
+ ##::. ##:. ###. ###:: ##::::::::::. ###:::: ########: ##:::. ##:
+..::::..:::...::...:::..::::::::::::...:::::........::..:::::..::
+**********************************************Version: 2.0.2*****
+
+command: 'runtime'
+required: '(3, 12, 5)'
+file_path: '.devcontainer/main/Dockerfile'
+
+The installed Python version is matching the expected one (installed: '3.12.5', expected: '3.12.5').
+```
+
+Analyze the packages according to a `file_path`:
 
 ```sh
 root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
@@ -71,7 +98,7 @@ root@e584fefc57f0:/# nwpver requirements --file_path .devcontainer/main/Dockerfi
  ##:. ###: ##: ##: ##: ##:::::::::. ## ##::: ##::::::: ##::. ##::
  ##::. ##:. ###. ###:: ##::::::::::. ###:::: ########: ##:::. ##:
 ..::::..:::...::...:::..::::::::::::...:::::........::..:::::..::
-**********************************************Version: 2.0.1*****
+**********************************************Version: 2.0.2*****
 
 command: 'requirements'
 file_path: '.devcontainer/main/Dockerfile'

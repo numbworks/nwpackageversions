@@ -10,8 +10,9 @@ from unittest.mock import MagicMock, Mock, patch
 # LOCAL MODULES
 import sys, os
 sys.path.append(os.path.dirname(__file__).replace('tests', 'src'))
-from nwpackageversions import RequirementChecker, RuntimeChecker
-from nwpackageversionscli import CLISTRING, APFactory, AsciiBannerManager, _MessageCollection, CLIManager, CLIValidator, TerminalWindowManager
+from nwpackageversions import RequirementChecker, HostRuntimeChecker
+from nwpackageversionscli import CLISTRING, APFactory, AsciiBannerManager, CLIManager, CLIValidator, TerminalWindowManager
+from nwpackageversionscli import _MessageCollectionAsciiBannerManager, _MessageCollectionCLIValidator
 
 # SUPPORT METHODS
 # TEST CLASSES
@@ -24,7 +25,7 @@ class AsciiBannerManagerTestCase(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             AsciiBannerManager()._AsciiBannerManager__validate(version = None) # type: ignore
 
-        self.assertEqual(_MessageCollection.provided_version_empty_whitespace(), str(context.exception))
+        self.assertEqual(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace(), str(context.exception))
     def test_validate_shouldraisevalueerror_whenversioniswhitespace(self) -> None:
 
         # Arrange
@@ -34,7 +35,7 @@ class AsciiBannerManagerTestCase(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             AsciiBannerManager()._AsciiBannerManager__validate(version = version) # type: ignore
 
-        self.assertEqual(_MessageCollection.provided_version_empty_whitespace(), str(context.exception))
+        self.assertEqual(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace(), str(context.exception))
     def test_createfiglet_shouldreturnexpectedmaxlength_wheninvoked(self) -> None:
 
         # Arrange
@@ -322,7 +323,7 @@ class CLIValidatorTestCase(unittest.TestCase):
 
         # Arrange
         validator : CLIValidator = CLIValidator()
-        expected : str = _MessageCollection.provided_required_not_valid(required)
+        expected : str = _MessageCollectionCLIValidator.provided_required_not_valid(required)
 
         # Act / Assert
         with self.assertRaises(ArgumentTypeError) as context:
@@ -382,7 +383,7 @@ class CLIManagerTestCase(unittest.TestCase):
 
         # Arrange
         expected : str = "Runtime Status"
-        args : Namespace = Namespace(command = CLISTRING.COMMAND_RUNTIME_NAME, required = (3, 12, 5))
+        args : Namespace = Namespace(command = CLISTRING.COMMAND_RUNTIME_NAME, required = (3, 12, 5), file_path = None)
         
         ap_mock : MagicMock = MagicMock(spec = ArgumentParser)
         ap_mock.parse_args.return_value = args
@@ -390,7 +391,7 @@ class CLIManagerTestCase(unittest.TestCase):
         ap_factory : MagicMock = MagicMock(spec = APFactory)
         ap_factory.create.return_value = ap_mock
         
-        runtime_checker : MagicMock = MagicMock(spec = RuntimeChecker)
+        runtime_checker : MagicMock = MagicMock(spec = HostRuntimeChecker)
         runtime_checker.try_get_status.return_value = expected
         
         logging_function : MagicMock = MagicMock()
@@ -405,7 +406,7 @@ class CLIManagerTestCase(unittest.TestCase):
         cli_manager.parse()
 
         # Assert
-        runtime_checker.try_get_status.assert_called_once_with(required = args.required)
+        runtime_checker.try_get_status.assert_called_once_with(required = args.required, file_path = args.file_path)
         logging_function.assert_any_call(expected)
     def test_parse_shouldlogstatusanddispatchtorequirementchecker_whencommandisrequirements(self):
 
