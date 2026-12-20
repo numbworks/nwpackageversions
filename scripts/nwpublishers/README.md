@@ -74,10 +74,11 @@ rm -rf /tmp/nwpackageversions
 
 ## Examples
 
-Run it against the current runtime:
+Compare the required runtime against the host's one:
 
 ```sh
-nwpackageversionscli runtime --required 3.12.5
+root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
+root@e584fefc57f0:/# nwpver runtime --required 3.12.5
 ```
 
 ```
@@ -94,14 +95,42 @@ nwpackageversionscli runtime --required 3.12.5
 
 command: 'runtime'
 required: '(3, 12, 5)'
+file_path: 'None'
 
 The installed Python version is matching the expected one (installed: '3.12.5', expected: '3.12.5').
 ```
 
-Run it against a `file_path`:
+Compare the required runtime against a Dockerfile's one:
 
 ```sh
-nwpackageversionscli requirements --file_path .devcontainer/main/Dockerfile --waiting_time 5
+root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
+root@e584fefc57f0:/# nwpver runtime --required 3.12.5 --file_path .devcontainer/main/Dockerfile
+```
+
+```
+*****************************************************************
+'##::: ##:'##:::::'##:'########::'##::::'##:'########:'########::
+ ###:: ##: ##:'##: ##: ##.... ##: ##:::: ##: ##.....:: ##.... ##:
+ ####: ##: ##: ##: ##: ##:::: ##: ##:::: ##: ##::::::: ##:::: ##:
+ ## ## ##: ##: ##: ##: ########:: ##:::: ##: ######::: ########::
+ ##. ####: ##: ##: ##: ##.....:::. ##:: ##:: ##...:::: ##.. ##:::
+ ##:. ###: ##: ##: ##: ##:::::::::. ## ##::: ##::::::: ##::. ##::
+ ##::. ##:. ###. ###:: ##::::::::::. ###:::: ########: ##:::. ##:
+..::::..:::...::...:::..::::::::::::...:::::........::..:::::..::
+**********************************************Version: 2.0.2*****
+
+command: 'runtime'
+required: '(3, 12, 5)'
+file_path: '.devcontainer/main/Dockerfile'
+
+The installed Python version is matching the expected one (installed: '3.12.5', expected: '3.12.5').
+```
+
+Analyze the packages according to a `file_path`:
+
+```sh
+root@e584fefc57f0:/# alias nwpver="python src/nwpackageversionscli.py"
+root@e584fefc57f0:/# nwpver requirements --file_path .devcontainer/main/Dockerfile --waiting_time 5
 ```
 
 ```

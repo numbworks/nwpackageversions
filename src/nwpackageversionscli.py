@@ -15,7 +15,7 @@ from subprocess import CompletedProcess
 from typing import Any, Callable, Final, Optional, Tuple
 
 # LOCAL/NW MODULES
-from nwpackageversions import RequirementChecker, HostRuntimeChecker, LambdaCollection, DEFAULT
+from nwpackageversions import RequirementChecker, HostRuntimeChecker, LambdaCollection, DEFAULT, RuntimeChecker
 from setupinfo import CLI_DESCRIPTION, PROJECT_VERSION
 
 # GENERIC CLASSES
@@ -41,8 +41,12 @@ class CLISTRING:
 
     OPTION_FILEPATH_FLAGS : Final[list[str]] = ["--file_path"]
     OPTION_FILEPATH_DEST : Final[str] = "file_path"
-    OPTION_FILEPATH_REQUIRED : Final[bool] = True
-    OPTION_FILEPATH_HELP : Final[str] = "The path to the file containing package requirements."
+    OPTION_FILEPATH_REQUIRED_REQ : Final[bool] = True
+    OPTION_FILEPATH_HELP_REQ : Final[str] = "The path to the file containing package requirements."
+    
+    OPTION_FILEPATH_REQUIRED_RUN : Final[bool] = False
+    OPTION_FILEPATH_DEFAULT_RUN : Final[Optional[str]] = DEFAULT.FILE_PATH_RUN
+    OPTION_FILEPATH_HELP_RUN : Final[str] = "The path to the Dockerfile to build a container out of an official Python base image."
 
     OPTION_ONLYSTABLERELEASES_FLAGS : Final[list[str]] = ["--only_stable_releases"]
     OPTION_ONLYSTABLERELEASES_DEST : Final[str] = "only_stable_releases"
@@ -297,6 +301,13 @@ class APFactory():
             help = CLISTRING.OPTION_REQUIRED_HELP,
             type = self.__cli_validator.validate_required)
 
+        runtime_parser.add_argument(
+            *CLISTRING.OPTION_FILEPATH_FLAGS,
+            dest = CLISTRING.OPTION_FILEPATH_DEST,
+            required = CLISTRING.OPTION_FILEPATH_REQUIRED_RUN,
+            default = CLISTRING.OPTION_FILEPATH_DEFAULT_RUN,
+            help = CLISTRING.OPTION_FILEPATH_HELP_RUN)
+
         requirements_parser : ArgumentParser = root.add_parser(
             name = CLISTRING.COMMAND_REQUIREMENTS_NAME, 
             help = CLISTRING.COMMAND_REQUIREMENTS_HELP)
@@ -304,8 +315,8 @@ class APFactory():
         requirements_parser.add_argument(
             *CLISTRING.OPTION_FILEPATH_FLAGS,
             dest = CLISTRING.OPTION_FILEPATH_DEST,
-            required = CLISTRING.OPTION_FILEPATH_REQUIRED,
-            help = CLISTRING.OPTION_FILEPATH_HELP)
+            required = CLISTRING.OPTION_FILEPATH_REQUIRED_REQ,
+            help = CLISTRING.OPTION_FILEPATH_HELP_REQ)
 
         requirements_parser.add_argument(
             *CLISTRING.OPTION_ONLYSTABLERELEASES_FLAGS,
@@ -327,7 +338,7 @@ class CLIManager():
 
     __ap_factory : APFactory
     __ascii_banner_manager : AsciiBannerManager
-    __runtime_checker : HostRuntimeChecker
+    __runtime_checker : RuntimeChecker
     __requirement_checker : RequirementChecker
     __tw_manager : TerminalWindowManager
     __logging_function : Callable[[str], None]
@@ -336,7 +347,7 @@ class CLIManager():
         self, 
         ap_factory : APFactory = APFactory(), 
         ascii_banner_manager : AsciiBannerManager = AsciiBannerManager(),
-        runtime_checker : HostRuntimeChecker = HostRuntimeChecker(),
+        runtime_checker : RuntimeChecker = RuntimeChecker(),
         requirement_checker : RequirementChecker = RequirementChecker(),
         tw_manager : TerminalWindowManager = TerminalWindowManager(),
         logging_function : Callable[[str], None] = LambdaCollection.logging_function()) -> None:
@@ -385,7 +396,9 @@ class CLIManager():
             self.__log_namespace(args)
 
             if args.command == CLISTRING.COMMAND_RUNTIME_NAME:
-                status : str = self.__runtime_checker.try_get_status(required = args.required)
+                status : str = self.__runtime_checker.try_get_status(
+                    required = args.required, 
+                    file_path = args.file_path)
                 self.__logging_function(status)
             
             elif args.command == CLISTRING.COMMAND_REQUIREMENTS_NAME:

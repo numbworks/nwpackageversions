@@ -8,8 +8,36 @@
             "request": "launch",
             "program": "${workspaceFolder}/src/nwpackageversionscli.py",
             "console": "integratedTerminal",
+            "args": [],
+            "justMyCode": true
+        },
+        {
+            "name": "Debug: nwpackageversionscli (requirements)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/nwpackageversionscli.py",
+            "console": "integratedTerminal",
             "args": ["requirements", "--file_path", "${workspaceFolder}/.devcontainer/main/Dockerfile", "--waiting_time", "5"],
             "justMyCode": true
+        },
+        {
+            "name": "Debug: nwpackageversionscli (runtime)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/nwpackageversionscli.py",
+            "console": "integratedTerminal",
+            "args": ["runtime", "--required", "3.12.5"],
+            "justMyCode": true
+        },
+        {
+            "name": "Debug: nwpackageversionscli (runtime, file_path)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/nwpackageversionscli.py",
+            "console": "integratedTerminal",
+            "args": ["runtime", "--file_path", "${workspaceFolder}/.devcontainer/main/Dockerfile", "--required", "3.12.5"],
+            "justMyCode": true
         }
+
     ]
 }

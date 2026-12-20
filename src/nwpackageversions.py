@@ -31,6 +31,7 @@ class DEFAULT:
 
     ONLY_STABLE_RELEASES : Final[bool] = True
     WAITING_TIME : Final[int] = 10
+    FILE_PATH_RUN : Final[Optional[str]] = None
     
 # DTOs
 @dataclass(frozen = True)
