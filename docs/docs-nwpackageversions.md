@@ -84,6 +84,12 @@ This project includes portions of the `nwmakefiles` project, which is documented
 
 - [docs-nwmakefiles.md](SeeAlso-nwmakefiles/docs-nwmakefiles.md)
 
+## See Also: `nwpublishers`
+
+To know more about the package publishing logic, please give a look to the following document:
+
+- [docs-nwpublishers-python.md](SeeAlso-nwpublishers/docs-nwpublishers-python.md)
+
 ## See Also: `responsibleai`
 
 To understand the AI-related guidelines adopted by this project, please give a look to the following document:
