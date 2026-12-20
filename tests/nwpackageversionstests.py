@@ -1504,6 +1504,23 @@ class HostRuntimeCheckerTestCase(unittest.TestCase):
             self.assertEqual(
                 _MessageCollectionRuntimeChecker.python_version_unexpected_output(),
                 str(context.exception))
+    def test_getruntimeversion_shouldusepythonexecutable_whenplatformiswindows(self) -> None:
+
+        # Arrange
+        expected : Tuple[int, int, int] = (3, 12, 5)
+        stdout : str = "Python 3.12.5\n"
+        process : Mock = Mock(spec = subprocess.CompletedProcess)
+        process.stdout = stdout
+        hr_checker : HostRuntimeChecker = HostRuntimeChecker()
+
+        # Act
+        with patch("platform.system", return_value = "Windows"), \
+             patch("subprocess.run", return_value = process) as run:
+            actual : Tuple[int, int, int] = hr_checker._HostRuntimeChecker__get_runtime_version() # type: ignore
+
+        # Assert
+        run.assert_called_once_with(["python", "--version"], capture_output = True, text = True, check = True)
+        self.assertEqual(actual, expected)
 
     @parameterized.expand([
         [(3, 12, 1), (3, 12, 1), "The installed Python version is matching the expected one (installed: '3.12.1', expected: '3.12.1')."],
