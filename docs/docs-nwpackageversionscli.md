@@ -17,13 +17,13 @@ Contact: numbworks@gmail.com
 |Command|*Sub Command*|Options|Exit Codes|
 |---|---|---|---|
 |||*--help, -h*|Success|
-|runtime||--required <br/>|Success<br/>Failure|
+|runtime||--required <br/> *--file_path* <br/>|Success<br/>Failure|
 |requirements||--file_path <br/> *--only_stable_releases* <br/> *--waiting_time*|Success<br/>Failure|
 
 |Option|Choices / Value|Default|
 |---|---|---|
 |--required|`<version>`|-|
-|--file_paths|`<file path>`|-|
+|--file_path|`<file path>`|-|
 |*--only_stable_releases*|[`true`, `false`]|[`true`]|
 |*--waiting_time*|`<seconds>`|[`15`]|
 
