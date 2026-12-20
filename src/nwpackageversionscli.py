@@ -15,7 +15,7 @@ from subprocess import CompletedProcess
 from typing import Any, Callable, Final, Optional, Tuple
 
 # LOCAL/NW MODULES
-from nwpackageversions import RequirementChecker, HostRuntimeChecker, LambdaCollection, DEFAULT, RuntimeChecker
+from nwpackageversions import RequirementChecker, LambdaCollection, DEFAULT, RuntimeChecker
 from setupinfo import CLI_DESCRIPTION, PROJECT_VERSION
 
 # GENERIC CLASSES
