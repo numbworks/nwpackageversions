@@ -84,6 +84,12 @@ This project includes portions of the `nwmakefiles` project, which is documented
 
 - [docs-nwmakefiles.md](SeeAlso-nwmakefiles/docs-nwmakefiles.md)
 
+## See Also: `responsibleai`
+
+To understand the AI-related guidelines adopted by this project, please give a look to the following document:
+
+- [docs-responsibleai](SeeAlso-responsibleai/docs-responsibleai.md)
+
 ## See Also: `userguide`
 
 To get started with this project as a user, please give a look to the following document:
