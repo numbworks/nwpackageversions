@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch, mock_open, MagicMock
 
 # LOCAL MODULES
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
-from nwpackageversions import Badge, BasicFormatter, Formatter, LSession, LambdaCollection, Release, FSession
+from nwpackageversions import _MessageCollectionDockerfileRuntimeChecker, Badge, BasicFormatter, DockerfileRuntimeChecker, Formatter, LSession, LambdaCollection, Release, FSession, RuntimeChecker
 from nwpackageversions import LocalPackageLoader, Package, HostRuntimeChecker, PyPiBadgeFetcher, Validator, JsonFormatter
 from nwpackageversions import PyPiReleaseFetcher, RequirementChecker, RequirementDetail, RequirementSummary, XMLItem
 from nwpackageversions import _MessageCollectionValidator, _MessageCollectionLocalPackageLoader, _MessageCollectionRequirementChecker
@@ -1466,7 +1466,7 @@ class PyPiReleaseFetcherTestCase(unittest.TestCase):
 
         # Assert
         self.assertEqual(actual, expected)
-class RuntimeCheckerTestCase(unittest.TestCase):
+class HostRuntimeCheckerTestCase(unittest.TestCase):
 
     def test_getruntimeversion_shouldreturnexpectedtuple_wheninvoked(self):
 
@@ -1477,12 +1477,12 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         process.stdout = stdout
         
         # Act
-        runtime_checker : HostRuntimeChecker = HostRuntimeChecker()
+        hr_checker : HostRuntimeChecker = HostRuntimeChecker()
         actual : Optional[Tuple[int, int, int]] = None
 
         with patch("platform.system", return_value = "Linux"):
             with patch("subprocess.run", return_value = process) as run:
-                actual = runtime_checker._RuntimeChecker__get_runtime_version() #type: ignore
+                actual = hr_checker._HostRuntimeChecker__get_runtime_version() #type: ignore
 
         # Assert
         run.assert_called_once_with(["python3", "--version"], capture_output = True, text = True, check = True)
@@ -1495,11 +1495,11 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         process.stdout = stdout
 
         # Act, Assert
-        runtime_checker : HostRuntimeChecker = HostRuntimeChecker()
+        hr_checker : HostRuntimeChecker = HostRuntimeChecker()
 
         with patch("subprocess.run", return_value = process):
             with self.assertRaises(Exception) as context:
-                runtime_checker._RuntimeChecker__get_runtime_version() #type: ignore
+                hr_checker._HostRuntimeChecker__get_runtime_version() #type: ignore
 
             self.assertEqual(
                 _MessageCollectionRuntimeChecker.python_version_unexpected_output(),
@@ -1512,7 +1512,7 @@ class RuntimeCheckerTestCase(unittest.TestCase):
     def test_getstatus_shouldreturnexpectedstring_wheninvoked(self, installed : Tuple[int, int, int], required : Tuple[int, int, int], expected : str):
 
         # Arrange
-        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
+        with patch.object(HostRuntimeChecker, "_HostRuntimeChecker__get_runtime_version", return_value = installed):
 
             # Act
             actual : str = HostRuntimeChecker().get_status(required = required)
@@ -1527,7 +1527,7 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         required : Tuple[int, int, int] = (3, 12, 1)
         expected : str = "The installed Python version is matching the expected one (installed: '3.12.1', expected: '3.12.1')."
         
-        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", return_value = installed):
+        with patch.object(HostRuntimeChecker, "_HostRuntimeChecker__get_runtime_version", return_value = installed):
 
             # Act
             actual : str = HostRuntimeChecker().try_get_status(required = required)
@@ -1540,13 +1540,275 @@ class RuntimeCheckerTestCase(unittest.TestCase):
         expected : str = "Some error occurred."
         required : Tuple[int, int, int] = (3, 12, 1)
         
-        with patch.object(HostRuntimeChecker, "_RuntimeChecker__get_runtime_version", side_effect = Exception(expected)):
+        with patch.object(HostRuntimeChecker, "_HostRuntimeChecker__get_runtime_version", side_effect = Exception(expected)):
 
             # Act
             actual : str = HostRuntimeChecker().try_get_status(required = required)
 
             # Assert
             self.assertEqual(actual, expected)
+class DockerfileRuntimeCheckerTestCase(unittest.TestCase):
+
+    def setUp(self) -> None:
+
+        self.file_reader_function : Mock = Mock()
+        self.dr_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker(file_reader_function = self.file_reader_function)
+
+    def test_init_shouldassignprovidedfilereader_wheninvoked(self) -> None:
+
+        # Arrange
+        # Act
+        dr_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker(file_reader_function = self.file_reader_function)
+
+        # Assert
+        self.assertEqual(dr_checker._DockerfileRuntimeChecker__file_reader_function, self.file_reader_function) # type: ignore
+
+    @parameterized.expand([
+        [r"C:/Dockerfile", True],
+        [r"C:/Dockerfile_175621", True],
+        [r"C:/Dockerfile_demo", True],
+        [r"Dockerfile", True],
+        [r"C:/some_file_name", False],
+        [r"C:/requirements.txt", False]
+    ])
+    def test_isdockerfile_shouldreturnexpectedbool_wheninvoked(self, file_path : str, expected : bool) -> None:
+
+        # Arrange
+        # Act
+        actual : bool = self.dr_checker._DockerfileRuntimeChecker__is_dockerfile(file_path = file_path) # type: ignore
+
+        # Assert
+        self.assertEqual(actual, expected)
+
+    @parameterized.expand([
+        ["FROM python:3.15.3", (3, 15, 3)],
+        ["FROM python:3.15.3-trixie", (3, 15, 3)],
+        ["FROM python:3.15.3-windowsservercore-ltsc2025", (3, 15, 3)],
+        ["FROM python:3.12.5@sha256:0123456789abcdef", (3, 12, 5)],
+        ["FROM python:3.12.5-slim-bookworm@sha256:0123456789abcdef", (3, 12, 5)],
+        ["FROM python:3.12.5-bookworm", (3, 12, 5)],
+        ["FROM python:3.12.5_custom", (3, 12, 5)],
+        ["  from   PYTHON:3.14.2-slim\nRUN echo hi", (3, 14, 2)],
+        ["# comment\nRUN pip install requests==2.31.0\nFROM python:3.13.1", (3, 13, 1)]
+    ])
+    def test_tryparse_shouldreturnversiontuple_whenbaseimageissupported(self, content : str, expected : Tuple[int, int, int]) -> None:
+
+        # Arrange
+        # Act
+        actual : Tuple[int, int, int] = self.dr_checker._DockerfileRuntimeChecker__try_parse(content = content) # type: ignore
+
+        # Assert
+        self.assertEqual(actual, expected)
+
+    @parameterized.expand([
+        ["FROM python:3.15"],
+        ["FROM python:3.16-rc"],
+        ["FROM python:3.16-rc-windowsservercore"],
+        ["FROM python:3.16.0a3-trixie"],
+        ["FROM ubuntu:24.04"],
+        ["RUN echo hello"]
+    ])
+    def test_tryparse_shouldraiseexception_whenbaseimageisnotsupported(self, content : str) -> None:
+
+        # Arrange
+        expected : str = _MessageCollectionDockerfileRuntimeChecker.base_image_not_supported()
+
+        # Act, Assert
+        with self.assertRaises(Exception) as context:
+            self.dr_checker._DockerfileRuntimeChecker__try_parse(content = content) # type: ignore
+
+        self.assertEqual(str(context.exception), expected)
+
+    def test_loadfromdockerfile_shouldreturnversiontuple_whenvalid(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/Dockerfile"
+
+        file_reader_function : Mock = Mock()
+        file_reader_function.return_value = "FROM python:3.12.5-bookworm"
+        dr_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker(file_reader_function = file_reader_function)
+
+        expected : Tuple[int, int, int] = (3, 12, 5)
+
+        # Act
+        with patch("os.path.isfile", return_value = True):
+            actual : Tuple[int, int, int] = dr_checker._DockerfileRuntimeChecker__load_from_dockerfile(file_path = file_path) # type: ignore
+
+        # Assert
+        file_reader_function.assert_called_once_with(file_path)
+        self.assertEqual(actual, expected)
+    def test_loadfromdockerfile_shouldraiseexception_whenfiledoesnotexist(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/MissingDockerfile"
+        expected : str = _MessageCollectionValidator.provided_file_path_doesnt_exist(file_path)
+
+        # Act, Assert
+        with patch("os.path.isfile", return_value = False):
+            with self.assertRaises(Exception) as context:
+                self.dr_checker._DockerfileRuntimeChecker__load_from_dockerfile(file_path = file_path) # type: ignore
+
+        self.assertEqual(str(context.exception), expected)
+    def test_loadfromdockerfile_shouldraiseexception_whenfilenotisdockerfile(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/requirements.txt"
+        expected : str = _MessageCollectionDockerfileRuntimeChecker.file_is_not_dockerfile(file_path = file_path)
+
+        # Act, Assert
+        with patch("os.path.isfile", return_value = True):
+            with self.assertRaises(Exception) as context:
+                self.dr_checker._DockerfileRuntimeChecker__load_from_dockerfile(file_path = file_path) # type: ignore
+
+        self.assertEqual(str(context.exception), expected)
+    def test_getstatus_shouldreturnversiontuple_wheninvoked(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/Dockerfile"
+        expected : Tuple[int, int, int] = (3, 12, 5)
+
+        # Act
+        with patch.object(DockerfileRuntimeChecker, "_DockerfileRuntimeChecker__load_from_dockerfile", return_value = expected) as load_from_dockerfile:
+            actual : Tuple[int, int, int] = self.dr_checker.get_status(file_path = file_path)
+
+        # Assert
+        load_from_dockerfile.assert_called_once_with(file_path = file_path)
+        self.assertEqual(actual, expected)
+    def test_trygetstatus_shouldreturnversionandnone_whensucceeds(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/Dockerfile"
+        expected_version : Tuple[int, int, int] = (3, 12, 5)
+
+        # Act
+        with patch.object(self.dr_checker, "get_status", return_value = expected_version):
+            actual_version, actual_error = self.dr_checker.try_get_status(file_path = file_path)
+
+        # Assert
+        self.assertEqual(actual_version, expected_version)
+        self.assertIsNone(actual_error)
+    def test_trygetstatus_shouldreturnnoneanderror_whenexceptionisraised(self) -> None:
+
+        # Arrange
+        file_path : str = r"C:/Dockerfile"
+        expected_error : str = "Boom"
+
+        # Act
+        with patch.object(self.dr_checker, "get_status", side_effect = Exception(expected_error)):
+            actual_version, actual_error = self.dr_checker.try_get_status(file_path = file_path)
+
+        # Assert
+        self.assertIsNone(actual_version)
+        self.assertEqual(actual_error, expected_error)
+class RuntimeCheckerTestCase(unittest.TestCase):
+
+    def test_init_shouldassignprovidedcheckers_wheninvoked(self) -> None:
+
+        # Arrange
+        hr_checker : Mock = Mock(spec = HostRuntimeChecker)
+        df_checker : Mock = Mock(spec = DockerfileRuntimeChecker)
+
+        # Act
+        runtime_checker : RuntimeChecker = RuntimeChecker(
+            hr_checker = hr_checker,
+            df_checker = df_checker
+        )
+
+        # Assert
+        self.assertEqual(runtime_checker._RuntimeChecker__hr_checker, hr_checker) # type: ignore
+        self.assertEqual(runtime_checker._RuntimeChecker__df_checker, df_checker) # type: ignore
+    def test_getstatus_shoulddelegateTohostchecker_whenfilepathisnone(self) -> None:
+
+        # Arrange
+        required : Tuple[int, int, int] = (3, 12, 5)
+        expected : str = "Matching"
+        
+        hr_checker : Mock = Mock(spec = HostRuntimeChecker)
+        hr_checker.get_status.return_value = expected
+        
+        df_checker : Mock = Mock(spec = DockerfileRuntimeChecker)
+        
+        runtime_checker : RuntimeChecker = RuntimeChecker(
+            hr_checker = hr_checker,
+            df_checker = df_checker
+        )
+
+        # Act
+        actual : str = runtime_checker.get_status(required = required, file_path = None)
+
+        # Assert
+        hr_checker.get_status.assert_called_once_with(required = required)
+        df_checker.get_status.assert_not_called()
+        self.assertEqual(actual, expected)
+
+    @parameterized.expand([
+        [(3, 12, 5), (3, 12, 5), _MessageCollectionRuntimeChecker.installed_python_version_matching((3, 12, 5), (3, 12, 5))],
+        [(3, 11, 0), (3, 12, 5), _MessageCollectionRuntimeChecker.installed_python_version_not_matching((3, 11, 0), (3, 12, 5))]
+    ])
+    def test_getstatus_shouldreturnexpectedmessage_whenfilepathisprovided(self, installed : Tuple[int, int, int], required : Tuple[int, int, int], expected : str) -> None:
+
+        # Arrange
+        file_path : str = r"C:/Dockerfile"
+        
+        hr_checker : Mock = Mock(spec = HostRuntimeChecker)
+        df_checker : Mock = Mock(spec = DockerfileRuntimeChecker)
+        df_checker.get_status.return_value = installed
+        
+        runtime_checker : RuntimeChecker = RuntimeChecker(
+            hr_checker = hr_checker,
+            df_checker = df_checker
+        )
+
+        # Act
+        actual : str = runtime_checker.get_status(required = required, file_path = file_path)
+
+        # Assert
+        df_checker.get_status.assert_called_once_with(file_path = file_path)
+        hr_checker.get_status.assert_not_called()
+        self.assertEqual(actual, expected)
+
+    def test_trygetstatus_shouldreturnstatus_whennoexceptionisraised(self) -> None:
+
+        # Arrange
+        required : Tuple[int, int, int] = (3, 12, 5)
+        file_path : str = r"C:/Dockerfile"
+        expected : str = "OK"
+        
+        hr_checker : Mock = Mock(spec = HostRuntimeChecker)
+        df_checker : Mock = Mock(spec = DockerfileRuntimeChecker)
+        
+        runtime_checker : RuntimeChecker = RuntimeChecker(
+            hr_checker = hr_checker,
+            df_checker = df_checker
+        )
+
+        # Act
+        with patch.object(runtime_checker, "get_status", return_value = expected) as get_status:
+            actual : str = runtime_checker.try_get_status(required = required, file_path = file_path)
+
+        # Assert
+        get_status.assert_called_once_with(required = required, file_path = file_path)
+        self.assertEqual(actual, expected)
+    def test_trygetstatus_shouldreturnexceptionmessage_whenexceptionisraised(self) -> None:
+
+        # Arrange
+        required : Tuple[int, int, int] = (3, 12, 5)
+        expected : str = "Runtime error"
+        
+        hr_checker : Mock = Mock(spec = HostRuntimeChecker)
+        df_checker : Mock = Mock(spec = DockerfileRuntimeChecker)
+        
+        runtime_checker : RuntimeChecker = RuntimeChecker(
+            hr_checker = hr_checker,
+            df_checker = df_checker
+        )
+
+        # Act
+        with patch.object(runtime_checker, "get_status", side_effect = Exception(expected)):
+            actual : str = runtime_checker.try_get_status(required = required)
+
+        # Assert
+        self.assertEqual(actual, expected)
 class RequirementCheckerTestCase(unittest.TestCase):
 
     def setUp(self) -> None:
