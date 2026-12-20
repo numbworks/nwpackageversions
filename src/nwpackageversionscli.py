@@ -15,7 +15,7 @@ from subprocess import CompletedProcess
 from typing import Any, Callable, Final, Optional, Tuple
 
 # LOCAL/NW MODULES
-from nwpackageversions import RequirementChecker, RuntimeChecker, LambdaCollection, DEFAULT
+from nwpackageversions import RequirementChecker, LambdaCollection, DEFAULT, RuntimeChecker
 from setupinfo import CLI_DESCRIPTION, PROJECT_VERSION
 
 # GENERIC CLASSES
@@ -41,8 +41,12 @@ class CLISTRING:
 
     OPTION_FILEPATH_FLAGS : Final[list[str]] = ["--file_path"]
     OPTION_FILEPATH_DEST : Final[str] = "file_path"
-    OPTION_FILEPATH_REQUIRED : Final[bool] = True
-    OPTION_FILEPATH_HELP : Final[str] = "The path to the file containing package requirements."
+    OPTION_FILEPATH_REQUIRED_REQ : Final[bool] = True
+    OPTION_FILEPATH_HELP_REQ : Final[str] = "The path to the file containing package requirements."
+    
+    OPTION_FILEPATH_REQUIRED_RUN : Final[bool] = False
+    OPTION_FILEPATH_DEFAULT_RUN : Final[Optional[str]] = DEFAULT.FILE_PATH_RUN
+    OPTION_FILEPATH_HELP_RUN : Final[str] = "The path to the Dockerfile to build a container out of an official Python base image."
 
     OPTION_ONLYSTABLERELEASES_FLAGS : Final[list[str]] = ["--only_stable_releases"]
     OPTION_ONLYSTABLERELEASES_DEST : Final[str] = "only_stable_releases"
@@ -71,13 +75,6 @@ class _MessageCollectionCLIValidator():
     @staticmethod
     def provided_required_not_valid(required : str) -> str:
         return f"The provided 'required' ('{required}') is not a valid version."
-class _MessageCollection(
-    _MessageCollectionAsciiBannerManager,
-    _MessageCollectionCLIValidator):
-
-    '''Collects all the messages used for logging and for the exceptions.'''
-
-    pass
 
 # CLASSES
 class AsciiBannerManager:
@@ -95,7 +92,7 @@ class AsciiBannerManager:
         """Validates the provided 'version'."""
 
         if not version or not version.strip():
-            raise ValueError(_MessageCollection.provided_version_empty_whitespace())
+            raise ValueError(_MessageCollectionAsciiBannerManager.provided_version_empty_whitespace())
     def __create_figlet(self) -> tuple:
         
         """Returns a tuple containing the figlet and its width."""
@@ -264,7 +261,7 @@ class CLIValidator:
         match : Optional[Match] = re.match(pattern, required)
 
         if not match:
-            raise ArgumentTypeError(_MessageCollection.provided_required_not_valid(required))
+            raise ArgumentTypeError(_MessageCollectionCLIValidator.provided_required_not_valid(required))
 
         item_1, item_2, item_3 = map(int, match.groups())
         version_tpl : Tuple[int, int, int] = (item_1, item_2, item_3)
@@ -304,6 +301,13 @@ class APFactory():
             help = CLISTRING.OPTION_REQUIRED_HELP,
             type = self.__cli_validator.validate_required)
 
+        runtime_parser.add_argument(
+            *CLISTRING.OPTION_FILEPATH_FLAGS,
+            dest = CLISTRING.OPTION_FILEPATH_DEST,
+            required = CLISTRING.OPTION_FILEPATH_REQUIRED_RUN,
+            default = CLISTRING.OPTION_FILEPATH_DEFAULT_RUN,
+            help = CLISTRING.OPTION_FILEPATH_HELP_RUN)
+
         requirements_parser : ArgumentParser = root.add_parser(
             name = CLISTRING.COMMAND_REQUIREMENTS_NAME, 
             help = CLISTRING.COMMAND_REQUIREMENTS_HELP)
@@ -311,8 +315,8 @@ class APFactory():
         requirements_parser.add_argument(
             *CLISTRING.OPTION_FILEPATH_FLAGS,
             dest = CLISTRING.OPTION_FILEPATH_DEST,
-            required = CLISTRING.OPTION_FILEPATH_REQUIRED,
-            help = CLISTRING.OPTION_FILEPATH_HELP)
+            required = CLISTRING.OPTION_FILEPATH_REQUIRED_REQ,
+            help = CLISTRING.OPTION_FILEPATH_HELP_REQ)
 
         requirements_parser.add_argument(
             *CLISTRING.OPTION_ONLYSTABLERELEASES_FLAGS,
@@ -392,7 +396,9 @@ class CLIManager():
             self.__log_namespace(args)
 
             if args.command == CLISTRING.COMMAND_RUNTIME_NAME:
-                status : str = self.__runtime_checker.try_get_status(required = args.required)
+                status : str = self.__runtime_checker.try_get_status(
+                    required = args.required, 
+                    file_path = args.file_path)
                 self.__logging_function(status)
             
             elif args.command == CLISTRING.COMMAND_REQUIREMENTS_NAME:

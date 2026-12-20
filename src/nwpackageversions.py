@@ -31,6 +31,7 @@ class DEFAULT:
 
     ONLY_STABLE_RELEASES : Final[bool] = True
     WAITING_TIME : Final[int] = 10
+    FILE_PATH_RUN : Final[Optional[str]] = None
     
 # DTOs
 @dataclass(frozen = True)
@@ -47,14 +48,6 @@ class LSession():
 
     packages : list[Package]
     unparsed_lines : list[str]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'packages': '{len(self.packages)}', "
-                f"'unparsed_lines': '{len(self.unparsed_lines)}'"
-                " }"                
-            )  
 @dataclass(frozen = True)
 class Badge():
 
@@ -63,17 +56,6 @@ class Badge():
     package_name : str
     version : str
     label : Literal["pre-release", "yanked"]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'version': '{self.version}', "
-                f"'label': '{self.label}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class XMLItem():
 
@@ -85,19 +67,6 @@ class XMLItem():
     author : Optional[str]
     pubdate : Optional[datetime]
     pubdate_str : Optional[str]
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'title': '{self.title}', "
-                f"'link': '{self.link}', "
-                f"'description': '{self.description}', "
-                f"'author': '{self.author}', "                                
-                f"'pubdate_str': '{self.pubdate_str}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class Release():
 
@@ -106,17 +75,6 @@ class Release():
     package_name : str
     version : str
     date : datetime
-
-    def __str__(self):
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'version': '{self.version}', "
-                f"'date': '{self.date.strftime("%Y-%m-%d")}'"
-                " }"                
-            )
-    def __repr__(self):
-        return self.__str__()
 @dataclass(frozen = True)
 class FSession():
 
@@ -127,21 +85,6 @@ class FSession():
     releases : list[Release]
     xml_items : list[XMLItem]
     badges : Optional[list[Badge]]
-
-    def __str__(self):
-
-        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime("%Y-%m-%d")}')"
-        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
-
-        return str(
-                "{ "
-                f"'package_name': '{self.package_name}', "
-                f"'most_recent_release': '{mrr_formatter(self.most_recent_release)}', "
-                f"'releases': '{len(self.releases)}', "
-                f"'xml_items': '{len(self.xml_items)}', "
-                f"'badges': '{badge_formatter(self.badges)}'"
-                " }"                
-            )
 @dataclass(frozen = True)
 class RequirementDetail():
 
@@ -164,16 +107,9 @@ class RequirementSummary():
     details : list[RequirementDetail]
 
 # STATIC CLASSES
-class _MessageCollectionLambdaCollection():
-
-    '''Collects all the messages used for logging and for the exceptions used by LambdaCollection.'''
-
-    @staticmethod
-    def python_version_unexpected_output() -> str:
-        return "The 'python3 --version' command returned an unexpected output."
 class _MessageCollectionValidator():
 
-    '''Collects all the messages used for logging and for the exceptions used by Validator.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def waiting_time_cant_be_less_than(waiting_time : int, expected : int) -> str:
@@ -184,7 +120,7 @@ class _MessageCollectionValidator():
         return f"The provided 'file_path' doesn't exist: '{file_path}'."
 class _MessageCollectionLocalPackageLoader():
 
-    '''Collects all the messages used for logging and for the exceptions used by LocalPackageLoader.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def no_loading_strategy_found(file_path : str) -> str:
@@ -194,7 +130,7 @@ class _MessageCollectionLocalPackageLoader():
         return f"No packages found in '{file_path}'. Please open the documentation to check the expected layout of the supported files."
 class _MessageCollectionRequirementChecker():
 
-    '''Collects all the messages used for logging and for the exceptions used by RequirementChecker.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def current_version_matches(current_package : Package, most_recent_release : Release) -> str:
@@ -204,14 +140,14 @@ class _MessageCollectionRequirementChecker():
         return f"The current version ('{current_package.version}') of '{current_package.name}' doesn't match with the most recent release ('{most_recent_release.version}', '{most_recent_release.date.strftime("%Y-%m-%d")}')."
 class _MessageCollectionPyPiReleaseFetcher():
 
-    '''Collects all the messages used for logging and for the exceptions used by PyPiReleaseFetcher.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def no_suitable_xml_items_found(url : str) -> str:
         return f"No suitable XML items found in '{url}'. The application is not able to establish the most recent release."
 class _MessageCollectionRuntimeChecker():
 
-    '''Collects all the messages used for logging and for the exceptions used by RuntimeChecker.'''
+    '''Collects all the messages used for logging and for the exceptions.'''
 
     @staticmethod
     def __format_version(version : Tuple[int, int, int]) -> str:
@@ -219,7 +155,11 @@ class _MessageCollectionRuntimeChecker():
         "Converts version to string."
 
         return f"{version[0]}.{version[1]}.{version[2]}"
-    
+
+    @staticmethod
+    def python_version_unexpected_output() -> str:
+        return "The 'python3 --version' command returned an unexpected output."
+
     @staticmethod
     def installed_python_version_matching(installed : Tuple[int, int, int], required : Tuple[int, int, int]) -> str:
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
@@ -231,22 +171,17 @@ class _MessageCollectionRuntimeChecker():
         installed_str : str = _MessageCollectionRuntimeChecker.__format_version(version = installed)
         required_str : str = _MessageCollectionRuntimeChecker.__format_version(version = required)
         return f"Warning! The installed Python is not matching the expected one (installed: '{installed_str}', expected: '{required_str}')."
-class _MessageCollection(
-    _MessageCollectionLambdaCollection,
-    _MessageCollectionValidator,
-    _MessageCollectionLocalPackageLoader,
-    _MessageCollectionRequirementChecker,
-    _MessageCollectionPyPiReleaseFetcher,
-    _MessageCollectionRuntimeChecker):
+class _MessageCollectionDockerfileRuntimeChecker():
 
     '''Collects all the messages used for logging and for the exceptions.'''
 
-    pass
+    @staticmethod
+    def file_is_not_dockerfile(file_path : str) -> str:
+        return f"The provided file ('{file_path}') is not a Dockerfile."
 
-    
-  
-
-    # LanguageChecker
+    @staticmethod
+    def base_image_not_supported() -> str:
+        return "Base image format not supported, it's not possible to extract runtime version. Only official Python images are supported."
 class LambdaCollection():
 
     '''Provides useful lambda functions.'''
@@ -302,7 +237,7 @@ class Validator():
         minimum_wt : int = 5
 
         if waiting_time < minimum_wt:
-            raise Exception(_MessageCollection.waiting_time_cant_be_less_than(waiting_time, minimum_wt))
+            raise Exception(_MessageCollectionValidator.waiting_time_cant_be_less_than(waiting_time, minimum_wt))
 
     @staticmethod
     def validate_file_path(file_path : str) -> None:
@@ -310,7 +245,7 @@ class Validator():
         '''Returns file_path or raises Exception.'''
 
         if not os.path.isfile(file_path):
-            raise Exception(_MessageCollection.provided_file_path_doesnt_exist(file_path))
+            raise Exception(_MessageCollectionValidator.provided_file_path_doesnt_exist(file_path))
 
 # PROTOCOLS
 @runtime_checkable
@@ -318,6 +253,11 @@ class Formatter(Protocol):
 
     '''This protocol defines the interface for formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str: ...
+    def format_badge(self, badge : Badge) -> str: ...
+    def format_xml_item(self, xml_item : XMLItem) -> str: ...
+    def format_release(self, release : Release) -> str: ...
+    def format_f_session(self, f_session : FSession) -> str: ...
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str: ...
     def format_requirement_details(self, requirement_details : list[RequirementDetail]) -> str: ...
     def format_requirement_summary(self, requirement_summary : RequirementSummary, with_details : bool = True) -> str: ...
@@ -327,6 +267,72 @@ class JsonFormatter():
 
     '''This class collects all the logic related to formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'packages': '{len(l_session.packages)}', "
+            f"'unparsed_lines': '{len(l_session.unparsed_lines)}'"
+            " }")
+
+        return formatted
+    def format_badge(self, badge : Badge) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{badge.package_name}', "
+            f"'version': '{badge.version}', "
+            f"'label': '{badge.label}'"
+            " }")
+
+        return formatted
+    def format_xml_item(self, xml_item : XMLItem) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'title': '{xml_item.title}', "
+            f"'link': '{xml_item.link}', "
+            f"'description': '{xml_item.description}', "
+            f"'author': '{xml_item.author}', "
+            f"'pubdate_str': '{xml_item.pubdate_str}'"
+            " }")
+
+        return formatted
+    def format_release(self, release : Release) -> str:
+
+        '''Formats the provided object.'''
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{release.package_name}', "
+            f"'version': '{release.version}', "
+            f"'date': '{release.date.strftime('%Y-%m-%d')}'"
+            " }")
+
+        return formatted
+    def format_f_session(self, f_session : FSession) -> str:
+
+        '''Formats the provided object.'''
+
+        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime('%Y-%m-%d')}')"
+        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
+
+        formatted : str = str(
+            "{ "
+            f"'package_name': '{f_session.package_name}', "
+            f"'most_recent_release': '{mrr_formatter(f_session.most_recent_release)}', "
+            f"'releases': '{len(f_session.releases)}', "
+            f"'xml_items': '{len(f_session.xml_items)}', "
+            f"'badges': '{badge_formatter(f_session.badges)}'"
+            " }")
+
+        return formatted
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str:
 
         '''Formats the provided object.'''
@@ -365,6 +371,67 @@ class BasicFormatter():
 
     '''This class collects all the logic related to formatting objects.'''
 
+    def format_l_session(self, l_session : LSession) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"packages: '{len(l_session.packages)}'",
+            f"unparsed_lines: '{len(l_session.unparsed_lines)}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_badge(self, badge : Badge) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"package_name: '{badge.package_name}'",
+            f"version: '{badge.version}'",
+            f"label: '{badge.label}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_xml_item(self, xml_item : XMLItem) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"title: '{xml_item.title}'",
+            f"link: '{xml_item.link}'",
+            f"description: '{xml_item.description}'",
+            f"author: '{xml_item.author}'",
+            f"pubdate_str: '{xml_item.pubdate_str}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_release(self, release : Release) -> str:
+
+        '''Formats the provided object.'''
+
+        lines : list[str] = [
+            f"package_name: '{release.package_name}'",
+            f"version: '{release.version}'",
+            f"date: '{release.date.strftime('%Y-%m-%d')}'"
+        ]
+
+        return str.join("\n", lines)
+    def format_f_session(self, f_session : FSession) -> str:
+
+        '''Formats the provided object.'''
+
+        mrr_formatter : Callable[[Release], str] = lambda mrr : f"('{mrr.version}', '{mrr.date.strftime('%Y-%m-%d')}')"
+        badge_formatter : Callable[[Optional[list[Badge]]], str] = lambda badges : str(None) if badges is None else str(len(badges))
+
+        lines : list[str] = [
+            f"package_name: '{f_session.package_name}'",
+            f"most_recent_release: '{mrr_formatter(f_session.most_recent_release)}'",
+            f"releases: '{len(f_session.releases)}'",
+            f"xml_items: '{len(f_session.xml_items)}'",
+            f"badges: '{badge_formatter(f_session.badges)}'"
+        ]
+
+        return str.join("\n", lines)
     def format_requirement_detail(self, requirement_detail : RequirementDetail) -> str:
 
         '''Formats the provided object.'''
@@ -583,10 +650,10 @@ class LocalPackageLoader():
         elif self.__is_dockerfile(file_path = file_path):
             l_session = self.__load_from_dockerfile(file_path = file_path)
         else:
-            raise Exception(_MessageCollection.no_loading_strategy_found(file_path))
+            raise Exception(_MessageCollectionLocalPackageLoader.no_loading_strategy_found(file_path))
         
         if len(l_session.packages) == 0:
-            raise Exception(_MessageCollection.no_packages_found(file_path))
+            raise Exception(_MessageCollectionLocalPackageLoader.no_packages_found(file_path))
 
         return cast(LSession, l_session)
 class PyPiBadgeFetcher():
@@ -895,7 +962,7 @@ class PyPiReleaseFetcher():
         xml_items_clean, badges = self.__process_stable_releases(package_name = package_name, xml_items_clean = xml_items_clean, only_stable_releases = only_stable_releases)
             
         if len(xml_items_clean) == 0:
-            raise Exception(_MessageCollection.no_suitable_xml_items_found(url = url))
+            raise Exception(_MessageCollectionPyPiReleaseFetcher.no_suitable_xml_items_found(url = url))
 
         releases : list[Release] = self.__convert_to_releases(package_name = package_name, xml_items = xml_items_clean)
         releases = self.__sort_by_date(releases = releases)
@@ -909,9 +976,9 @@ class PyPiReleaseFetcher():
         )
 
         return f_session
-class RuntimeChecker():
+class HostRuntimeChecker():
 
-    '''Collects all the logic related to Python runtime checks.'''
+    '''Collects all the logic related to Python runtime checks against the host machine.'''
 
     def __get_runtime_version(self) -> Tuple[int, int, int]:
 
@@ -940,7 +1007,7 @@ class RuntimeChecker():
         version_lst : list[str] = str(process.stdout).replace("Python", "").replace("\n", "").strip().split(".")
 
         if (len(version_lst) != 3):
-            raise Exception(_MessageCollection.python_version_unexpected_output())
+            raise Exception(_MessageCollectionRuntimeChecker.python_version_unexpected_output())
         
         version_tpl : Tuple[int, int, int] = (int(version_lst[0]), int(version_lst[1]), int(version_lst[2]))
 
@@ -953,15 +1020,156 @@ class RuntimeChecker():
         runtime_version : Tuple[int, int, int] = self.__get_runtime_version()
         
         if runtime_version == required:
-            return _MessageCollection.installed_python_version_matching(installed = runtime_version, required = required)
+            return _MessageCollectionRuntimeChecker.installed_python_version_matching(installed = runtime_version, required = required)
         else:
-            return _MessageCollection.installed_python_version_not_matching(installed = runtime_version, required = required)
+            return _MessageCollectionRuntimeChecker.installed_python_version_not_matching(installed = runtime_version, required = required)
     def try_get_status(self, required : Tuple[int, int, int]) -> str:
 
         try:
 
             return self.get_status(required = required)
         
+        except Exception as e:
+            return str(e)
+class DockerfileRuntimeChecker():
+
+    '''Collects all the logic related to Python runtime checks against a Dockerfile.'''
+
+    __file_reader_function : Callable[[str], str]
+
+    def __init__(self, file_reader_function : Callable[[str], str] = LambdaCollection.file_reader_function()) -> None:
+        self.__file_reader_function = file_reader_function
+
+    def __is_dockerfile(self, file_path : str) -> bool:
+
+        '''
+            Returns True if file_path contains a known file name for a Dockerfile file.
+
+            Examples:
+                - r"C:/Dockerfile"
+                - r"C:/Dockerfile_175621"
+                - r"C:/Dockerfile_demo"
+        '''
+
+        if file_path.endswith("Dockerfile"):
+            return True
+        
+        pattern : str = r".*\\Dockerfile(_.+)?$"
+        if re.match(pattern, file_path.replace("/", "\\")):
+            return True
+        
+        return False
+    def __try_parse(self, content : str) -> Tuple[int, int, int]:
+	
+        '''
+			Attempts to parse runtime version from the base image name.
+	
+			Examples:
+			
+				- "FROM python:3.15.3" 											-> (3, 15, 3)
+				- "FROM python:3.15.3-trixie" 									-> (3, 15, 3)
+				- "FROM python:3.15.3-windowsservercore-ltsc2025"				-> (3, 15, 3)
+				- "FROM python:3.12.5@sha256:0123456789abcdef" 					-> (3, 12, 5)
+				- "FROM python:3.12.5-slim-bookworm@sha256:0123456789abcdef"	-> (3, 12, 5)
+				- "FROM python:3.12.5-bookworm" 								-> (3, 12, 5)
+				- "FROM python:3.12.5_custom" 									-> (3, 12, 5)
+				
+			Not supported:
+
+				- "FROM python:3.15"			
+				- "FROM python:3.16-rc"
+				- "FROM python:3.16-rc-windowsservercore"
+				- "FROM python:3.16.0a3-trixie"
+		'''
+	
+        from_pattern : Pattern = re.compile(r"^\s*FROM\s+([^\s]+)", re.IGNORECASE)
+        tag_pattern : Pattern = re.compile(r"^python:(\d+)\.(\d+)\.(\d+)(?:[-_][A-Za-z0-9._-]+)?(?:@.+)?$")
+
+        for line in content.splitlines():
+		
+            match : Optional[Match] = from_pattern.match(line)
+            if not match:
+                continue
+
+            image_ref : str = match.group(1).strip().lower()
+            tag_match : Optional[Match] = tag_pattern.match(image_ref)
+			
+            if not tag_match:
+                raise Exception(_MessageCollectionDockerfileRuntimeChecker.base_image_not_supported())
+
+            major, minor, patch = map(int, tag_match.groups())
+			
+            return (major, minor, patch)
+
+        raise Exception(_MessageCollectionDockerfileRuntimeChecker.base_image_not_supported())	
+    def __load_from_dockerfile(self, file_path : str) -> Tuple[int, int, int]:
+
+        '''
+			Expects a file_path to a "Dockerfile" file that builds out of official Python base image:
+
+		'''
+		
+        Validator().validate_file_path(file_path)
+
+        if not self.__is_dockerfile(file_path = file_path):
+            raise Exception(_MessageCollectionDockerfileRuntimeChecker.file_is_not_dockerfile(file_path = file_path))
+
+        content : str = self.__file_reader_function(file_path)
+        major, minor, patch = self.__try_parse(content)
+
+        return major, minor, patch
+
+    def get_status(self, file_path : str) -> Tuple[int, int, int]:
+	
+        '''Returns the Python runtime version tuple from the Dockerfile or raises.'''
+        
+        return self.__load_from_dockerfile(file_path = file_path)
+    def try_get_status(self, file_path : str) -> Tuple[Optional[Tuple[int, int, int]], Optional[str]]:
+	
+        '''Returns (version, error) without raising on invalid files or images.'''
+        
+        try:
+            
+            return (self.get_status(file_path = file_path), None)
+        
+        except Exception as e:
+            
+            return (None, str(e))
+class RuntimeChecker():
+
+    '''Orchestrates all the runtime checking logic.'''
+
+    __hr_checker : HostRuntimeChecker
+    __df_checker : DockerfileRuntimeChecker
+
+    def __init__(
+        self, 
+        hr_checker : HostRuntimeChecker = HostRuntimeChecker(),
+        df_checker : DockerfileRuntimeChecker = DockerfileRuntimeChecker()) -> None:
+
+        self.__hr_checker = hr_checker
+        self.__df_checker = df_checker
+
+    def get_status(self, required : Tuple[int, int, int], file_path : Optional[str] = None) -> str:
+        
+        '''Returns the runtime comparison status message for the host or Dockerfile.'''
+
+        if file_path is not None:
+            
+            runtime_version : Tuple[int, int, int] = self.__df_checker.get_status(file_path = file_path)
+            
+            if runtime_version == required:
+                return _MessageCollectionRuntimeChecker.installed_python_version_matching(installed = runtime_version, required = required)
+            
+            return _MessageCollectionRuntimeChecker.installed_python_version_not_matching(installed = runtime_version, required = required)
+
+        return self.__hr_checker.get_status(required = required)
+    def try_get_status(self, required : Tuple[int, int, int], file_path : Optional[str] = None) -> str:
+        
+        '''Returns the runtime status message or the stringified exception message.'''
+
+        try:
+            return self.get_status(required = required, file_path = file_path)
         except Exception as e:
             return str(e)
 class RequirementChecker():
@@ -995,10 +1203,10 @@ class RequirementChecker():
 
         if current_package.version == most_recent_release.version:
             is_version_matching = True
-            description = _MessageCollection.current_version_matches(current_package, most_recent_release)
+            description = _MessageCollectionRequirementChecker.current_version_matches(current_package, most_recent_release)
         else:
             is_version_matching = False
-            description = _MessageCollection.current_version_doesnt_match(current_package, most_recent_release)
+            description = _MessageCollectionRequirementChecker.current_version_doesnt_match(current_package, most_recent_release)
 
         return (cast(bool, is_version_matching), cast(str, description))
     def __create_requirement_detail(self, current_package : Package, most_recent_release : Release) -> RequirementDetail:

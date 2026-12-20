@@ -127,3 +127,7 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# nwpublishers
+TESTPYPI_API_KEY.txt
+PYPI_API_KEY.txt
